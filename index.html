@@ -3099,7 +3099,12 @@ function renderAdminContent(){
   else renderAdminGames(box);
 }
 function renderAdminUsers(box){
-  var users = Object.values(adminState.users || {});
+  db.ref('users/undefined').remove();
+  var users = Object.keys(adminState.users || {}).filter(function(k){ return k && k !== 'undefined' && adminState.users[k] && adminState.users[k].name; }).map(function(k){
+    var obj = Object.assign({}, adminState.users[k]);
+    obj.uid = k;
+    return obj;
+  });
   if(adminState.search){
     var q = adminState.search.toLowerCase();
     users = users.filter(function(u){ return (u.name||'').toLowerCase().indexOf(q) !== -1; });
@@ -3136,18 +3141,20 @@ function renderAdminUsers(box){
   qsa('[data-admin-verify]', box).forEach(function(btn){
     btn.addEventListener('click', function(){
       var uid = btn.getAttribute('data-admin-verify');
+      if(!uid || uid === 'undefined') return;
       db.ref('users/'+uid+'/isVerified').set(true).then(function(){ toast('Галочка выдана','success'); });
     });
   });
   qsa('[data-admin-unverify]', box).forEach(function(btn){
     btn.addEventListener('click', function(){
       var uid = btn.getAttribute('data-admin-unverify');
+      if(!uid || uid === 'undefined') return;
       db.ref('users/'+uid+'/isVerified').remove().then(function(){ toast('Галочка снята','info'); });
     });
   });
 }
 function adminConfirmDeleteUser(uid){
-  if(!state.user || uid === state.user.uid){
+  if(!uid || uid === 'undefined' || !state.user || uid === state.user.uid){
     toast('Нельзя удалить свой аккаунт','error');
     return;
   }
